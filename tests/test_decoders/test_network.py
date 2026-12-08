@@ -542,9 +542,43 @@ def test_is_url():
                 )
             ],
         ),
+        (
+            b'\n\nNAME = "http://www.example.com/path/do_not0truncate"',
+            [
+                Node(
+                    "network.url",
+                    b"http://www.example.com/path/do_not0truncate",
+                    "",
+                    10,
+                    53,
+                    children=[
+                        Node("network.url.scheme", b"http", "", 0, 4),
+                        Node("network.domain", b"www.example.com", "", 7, 22),
+                        Node("network.url.path", b"/path/do_not0truncate", "", 22, 43),
+                    ],
+                )
+            ],
+        ),
+        (
+            b"\x1ehttp://www.example.com/path/do0truncate",
+            [
+                Node(
+                    "network.url",
+                    b"http://www.example.com/path/do",
+                    "",
+                    1,
+                    31,
+                    children=[
+                        Node("network.url.scheme", b"http", "", 0, 4),
+                        Node("network.domain", b"www.example.com", "", 7, 22),
+                        Node("network.url.path", b"/path/do", "", 22, 30),
+                    ],
+                )
+            ],
+        ),
     ],
 )
-def test_find_url(data, urls):
+def test_find_urls(data, urls):
     assert network.find_urls(data) == urls
 
 

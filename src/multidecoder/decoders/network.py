@@ -29,6 +29,9 @@ IP_OBF = "ip_obfuscation"
 # Regexes
 _OCTET_RE = rb"(?:0x0*[a-f0-9]{1,2}|0*\d{1,3})"
 
+# Character sets
+_TEXT_CHARACTERS = set(b'\t\n\r !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~')
+
 # Specifically allowing 0 after domain names for PE strings
 DOMAIN_RE = rb"(?i)(?<![-$\w.\\])(?:[a-z0-9-]+\.)+(?:xn--[a-z0-9]{4,18}|[a-z]{2,12})(?![a-z1-9.(=_-])"
 EMAIL_RE = rb"(?i)\b[a-z0-9._%+-]{3,}@(" + DOMAIN_RE[4:] + rb")\b"
@@ -1372,7 +1375,7 @@ def find_urls(data: bytes) -> list[Node]:
                 if pascal_0 > -1 and tld[:pascal_0].upper() in TOP_LEVEL_DOMAINS:
                     end = end - len(tld) + pascal_0
                     group = group[:end]
-        elif group[prev : prev + 1] == b"0" and not _is_printable(data[start - 10 : start]):
+        elif group[prev : prev + 1] == b"0" and not _is_text(data[max(start - 10,0) : start]):
             # Pascal string in PE file
             end = start + prev
             group = group[:prev]
@@ -1639,11 +1642,9 @@ def normalize_path(path: bytes) -> tuple[bytes, str]:
     return b"/".join(dotless), "url.dotpath" if len(dotless) < len(segments) else ""
 
 
-def _is_printable(b: bytes) -> bool:
-    try:
-        return b.decode("ascii").isprintable()
-    except UnicodeDecodeError:
-        return False
+def _is_text(b: bytes) -> bool:
+    """Checks if a sequence of bytes is ascii plaintext characters"""
+    return set(b).issubset(_TEXT_CHARACTERS)
 
 
 def _fix_whitespace(url: bytes) -> bytes:
